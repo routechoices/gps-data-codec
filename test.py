@@ -98,7 +98,7 @@ def test_lib():
     t1 = time.perf_counter()
     s1 = gps_data_codec.encode(x1)
     t2 = time.perf_counter()
-    print("-- Rust --")
+    print(f"-- Rust, Location count: {len(x1)}--")
     print("Decoding: ", t1 - t0)
     print("Encoding: ", t2 - t1)
     print("Total: ", t2 - t0)
