@@ -19,7 +19,7 @@ def test_lib():
     print(f"expected: {expected_encoded}")
     print(f"actual:   {encoded}")
     assert(encoded == expected_encoded)
-    output = gps_data_codec.decode(encoded)
+    output = list(gps_data_codec.decode(encoded))
     assert(output == gps_data)
     
     exception_raised = False
@@ -98,12 +98,12 @@ def test_lib():
     t1 = time.perf_counter()
     s1 = gps_data_codec.encode(x1)
     t2 = time.perf_counter()
-    print(f"-- Rust, Location count: {len(x1)}--")
+    print(f"-- Rust, Location count: {gps_data_codec.location_count(data)}--")
     print("Decoding: ", t1 - t0)
     print("Encoding: ", t2 - t1)
     print("Total: ", t2 - t0)
     assert(data == s1)
-
+    print(f"last timestamps: {gps_data_codec.decode_ts(data)[-1]}")
 
 if __name__ == "__main__":
     test_lib()

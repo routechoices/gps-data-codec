@@ -1,7 +1,7 @@
 use pyo3::pymodule;
 
 #[pymodule]
-mod gps_data_codec {
+mod _gps_data_codec {
     use pyo3::PyResult;
     use pyo3::exceptions::PyValueError;
     use pyo3::pyfunction;
@@ -74,6 +74,71 @@ mod gps_data_codec {
             output.push((timestamp, (latitude as f64) / 1e5, (longitude as f64) / 1e5));
         }
         Ok(output)
+    }
+
+    // Fast decode: returns three raw byte buffers holding contiguous
+    // little-endian i64 timestamps, f64 latitudes, f64 longitudes.
+    // Caller uses `array.array('q'|'d').frombytes(buf)` — zero
+    // per-element Python object allocation.
+    #[pyfunction]
+    fn decode_buffers(
+        py: pyo3::Python<'_>,
+        input: &str,
+    ) -> PyResult<(pyo3::Py<pyo3::types::PyBytes>, pyo3::Py<pyo3::types::PyBytes>, pyo3::Py<pyo3::types::PyBytes>)> {
+        use pyo3::types::PyBytes;
+        let data = input.as_bytes();
+        let len = data.len();
+        let cap = len / 3 + 1;
+
+        let mut ts: Vec<i64> = Vec::with_capacity(cap);
+        let mut lat: Vec<f64> = Vec::with_capacity(cap);
+        let mut lng: Vec<f64> = Vec::with_capacity(cap);
+
+        let mut idx: usize = 0;
+        let mut timestamp: i64 = YEAR2010;
+        let mut latitude: i64 = 0;
+        let mut longitude: i64 = 0;
+
+        while idx < len {
+            if idx == 0 {
+                timestamp += decode_signed_value(data, &mut idx);
+            } else {
+                timestamp += decode_unsigned_value(data, &mut idx);
+            }
+            latitude += decode_signed_value(data, &mut idx);
+            longitude += decode_signed_value(data, &mut idx);
+            ts.push(timestamp);
+            lat.push(latitude as f64 / 1e5);
+            lng.push(longitude as f64 / 1e5);
+        }
+
+        let ts_bytes: &[u8] = unsafe {
+            std::slice::from_raw_parts(ts.as_ptr() as *const u8, ts.len() * 8)
+        };
+        let lat_bytes: &[u8] = unsafe {
+            std::slice::from_raw_parts(lat.as_ptr() as *const u8, lat.len() * 8)
+        };
+        let lng_bytes: &[u8] = unsafe {
+            std::slice::from_raw_parts(lng.as_ptr() as *const u8, lng.len() * 8)
+        };
+
+        Ok((
+            PyBytes::new(py, ts_bytes).unbind(),
+            PyBytes::new(py, lat_bytes).unbind(),
+            PyBytes::new(py, lng_bytes).unbind(),
+        ))
+    }
+
+    #[pyfunction]
+    fn location_count(input: &str) -> PyResult<usize> {
+        // Terminator bytes (high bit of varint cleared) mark end of each field; 3 fields per point.
+        let mut n: usize = 0;
+        for &b in input.as_bytes() {
+            if (b.wrapping_sub(63)) & 0x20 == 0 {
+                n += 1;
+            }
+        }
+        Ok(n / 3)
     }
 
     #[pyfunction]
