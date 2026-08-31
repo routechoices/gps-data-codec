@@ -103,7 +103,7 @@ def test_lib():
     print("Encoding: ", t2 - t1)
     print("Total: ", t2 - t0)
     assert(data == s1)
-    print(f"last timestamps: {gps_data_codec.decode_ts(data)[-1]}")
+    print(f"last timestamps: {list(gps_data_codec.decode_ts(data))[-1]}")
 
 if __name__ == "__main__":
     test_lib()
