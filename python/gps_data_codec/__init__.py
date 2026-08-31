@@ -24,4 +24,4 @@ def decode_ts(encoded):
     tsb, _, _ = decode_buffers(encoded)
     ts = array("q")
     ts.frombytes(tsb)
-    return ts
+    return iter(ts)

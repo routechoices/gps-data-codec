@@ -154,6 +154,31 @@ mod _gps_data_codec {
     }
 
     #[pyfunction]
+    fn decode_last_location(input: &str) -> PyResult<(i64, f64, f64)> {
+        let data = input.as_bytes();
+        let len = data.len();
+        if len == 0 {
+            return Err(PyValueError::new_err("empty encoded stream"));
+        }
+        let mut idx: usize = 0;
+        let mut timestamp: i64 = YEAR2010;
+        let mut latitude: i64 = 0;
+        let mut longitude: i64 = 0;
+
+        while idx < len {
+            if idx == 0 {
+                timestamp += decode_signed_value(data, &mut idx);
+            } else {
+                timestamp += decode_unsigned_value(data, &mut idx);
+            }
+            latitude += decode_signed_value(data, &mut idx);
+            longitude += decode_signed_value(data, &mut idx);
+        }
+
+        Ok((timestamp, (latitude as f64) / 1e5, (longitude as f64) / 1e5))
+    }
+
+    #[pyfunction]
     fn encoded_diff(prev_input: &str, input: &str) -> PyResult<String> {
         let encoded_p = prev_input.as_bytes();
         let encoded_p_length = encoded_p.len();
