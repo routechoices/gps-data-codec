@@ -30,6 +30,20 @@ mod _gps_data_codec {
     }
 
     #[inline(always)]
+    fn skip_n_value(data: &[u8], idx: &mut usize, mut count: usize) {
+        loop {
+            let byte = data[*idx] - 63;
+            *idx += 1;
+            if (byte & 0x20) == 0 {
+                count -= 1;
+                if count == 0 {
+                    return;
+                }
+            }
+        }
+    }
+
+    #[inline(always)]
     fn encode_unsigned_number(out: &mut Vec<u8>, mut num: u64) {
         loop {
             if num < 0x20 {
@@ -207,8 +221,7 @@ mod _gps_data_codec {
             } else {
                 timestamp_p += decode_unsigned_value(encoded_p, &mut idx_p);
             }
-            decode_signed_value(encoded_p, &mut idx_p);
-            decode_signed_value(encoded_p, &mut idx_p);
+            skip_n_value(encoded_p, &mut idx_p, 2);
 
             if idx == 0 {
                 timestamp += decode_signed_value(encoded, &mut idx);
@@ -224,8 +237,7 @@ mod _gps_data_codec {
                     break 'decoder;
                 }
                 timestamp_p += decode_unsigned_value(encoded_p, &mut idx_p);
-                decode_signed_value(encoded_p, &mut idx_p);
-                decode_signed_value(encoded_p, &mut idx_p);
+                skip_n_value(encoded_p, &mut idx_p, 2);
             }
 
             // As long the timestamp differ write the new data to the output
@@ -313,10 +325,9 @@ mod _gps_data_codec {
                 timestamp += decode_unsigned_value(encoded, &mut idx);
             }
 
-            let lat_diff = decode_signed_value(encoded, &mut idx);
-            let lng_diff = decode_signed_value(encoded, &mut idx);
-
             if !start_found {
+                let lat_diff = decode_signed_value(encoded, &mut idx);
+                let lng_diff = decode_signed_value(encoded, &mut idx);
                 latitude += lat_diff;
                 longitude += lng_diff;
                 if timestamp >= from_ts && timestamp <= end_ts {
@@ -328,6 +339,7 @@ mod _gps_data_codec {
                     nb_pts += 1;
                 }
             } else if timestamp <= end_ts {
+                skip_n_value(encoded, &mut idx, 2);
                 end_idx = idx;
                 nb_pts += 1;
             } else {
