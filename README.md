@@ -8,7 +8,8 @@ Python library, implemented in Rust, that include base functions for encoding an
 pip install gps-data-codec
 ```
 
-# Usage
+## Basic Usage
+
 ```
 >> from gps_data_codec import decode, encode
 >> encode([(1628667993, 4.56543, -110.536214)]) # [(unix epoch in seconds, latitude, longitude), ...]
